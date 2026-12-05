@@ -5,7 +5,7 @@ go 1.27.4
 require (
 	github.com/a-novel-kit/golib v0.67.0
 	github.com/a-novel/service-authentication/v2 v2.29.0
-	github.com/a-novel/service-json-keys/v2 v2.18.0
+	github.com/a-novel/service-json-keys/v2 v2.19.0
 	github.com/clipperhouse/uax29/v2 v2.7.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-playground/validator/v10 v10.30.6
