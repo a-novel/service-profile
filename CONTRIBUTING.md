@@ -1,6 +1,27 @@
 # Contributing to service-profile
 
-This document covers what is specific to the Profile service. Read the [README](./README.md) first for what the service does. The [developer guide](https://a-novel-kit.github.io/stack/) sets up the platform, and the [taxonomy](https://github.com/a-novel/.github/blob/master/docs/taxonomy.md#inside-a-service-layers-and-contracts) explains the layers every service shares.
+Profile owns each user's **public profile**: a username and a picture. It serves one public REST API (`cmd/rest`), which checks each caller's access token with [JSON Keys](https://github.com/a-novel/service-json-keys).
+
+This document covers what is specific to the Profile service. The [README](./README.md) covers deploying and calling it. The [developer guide](https://a-novel-kit.github.io/stack/) sets up the platform, and [Services](https://a-novel-kit.github.io/stack/architecture/services) explains the layers every service shares.
+
+---
+
+## Shared practices
+
+The service follows the practices every A-Novel service shares. Read the page for the part you change:
+
+| You change                         | Read                                                                         |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Go code in any layer               | [Go services](https://a-novel-kit.github.io/stack/practices/go-services)     |
+| Go tests                           | [Go testing](https://a-novel-kit.github.io/stack/practices/go-testing)       |
+| A DAO query                        | [SQL](https://a-novel-kit.github.io/stack/practices/sql)                     |
+| A migration                        | [Migrations](https://a-novel-kit.github.io/stack/practices/migrations)       |
+| `openapi.yaml`                     | [REST API](https://a-novel-kit.github.io/stack/practices/rest-api)           |
+| `pkg/js`                           | [JavaScript client](https://a-novel-kit.github.io/stack/practices/js-client) |
+| A Dockerfile or the database image | [Containers](https://a-novel-kit.github.io/stack/practices/containers)       |
+| A compose file in `builds/`        | [Compose](https://a-novel-kit.github.io/stack/practices/compose)             |
+
+A change reaches `master` through a [pull request](https://a-novel-kit.github.io/stack/process/pull-requests).
 
 ---
 
@@ -27,32 +48,23 @@ The routes are described in [`openapi.yaml`](./openapi.yaml).
 
 ---
 
-## Transactions
+## Service-specific concepts
 
-Writes that must land together run in a `transaction.Transactor`. The service that needs one takes it as a constructor dependency, and `cmd` injects it. The transactor names no database, so business code says "these writes are one unit" without knowing what stores them:
+### Who reads and writes a profile
 
-```go
-// internal/core
-type SomeService struct {
-	dao        SomeServiceDao
-	transactor transaction.Transactor
-}
+A profile is public: any caller holding an access token reads any profile by its ID, an anonymous token included. Only its owner writes it, since every write route acts on the caller's own profile. [`internal/config/permissions.config.yaml`](./internal/config/permissions.config.yaml) grants `profile:read` to `auth:anon` and `profile:write` to `auth:user`. A profile exists from its owner's first write, which creates it.
 
-err := service.transactor.WithinTx(ctx, func(ctx context.Context) error {
-	// every data-access call made with this ctx is part of one transaction
-})
+A profile never names the user who owns it. The `profiles` table keeps the owner's `user_id`, and no response carries it, so a reader cannot trace a profile back to an account.
 
-// cmd
-service := core.NewSomeService(daoSomething, postgres.NewTransactor(nil))
-```
+### Pictures
 
-Each profile operation writes once, so none of them takes a transactor.
+A picture is a still WebP or a JPEG that decodes whole into a square, at most 512 pixels a side and 256 KiB. [`internal/core/profilePictureUpdate.go`](./internal/core/profilePictureUpdate.go) holds the rule, and the schema caps the size too.
 
-**Pass the callback's `ctx` down, never the outer one.** A data-access object resolves its database handle from the context, and the transaction lives on the context the callback receives. An inner call given the outer context runs on the connection pool and commits on its own, while the block still reports success.
+A picture's version is when it last changed. The picture route sends it as a strong `ETag` with `Cache-Control: no-cache`, so a cache revalidates the picture on every use. The platforms cache it for good under a URL that names the version.
 
-The golib [`transaction` package](https://pkg.go.dev/github.com/a-novel-kit/golib/transaction) holds two more rules. Call no external service inside `WithinTx`. A nested `WithinTx` joins the transaction in progress, so a rollback anywhere discards the whole unit of work. `postgres.InTx(ctx)` reports whether a transaction is open, so a data-access object that makes an outbound call can refuse to run inside one.
+### Transactions
 
-Unit-test a service that takes a transactor with `transactiontest.NewTransactor`, which runs the callback inline. `NewFailingTransactor` covers the path where the transaction never opens: asserting that no dependency is reached proves the writes sit inside the transaction. A test that needs a real rollback needs a real database. Use `postgrestest.RunDBTest` for it, since the passthrough transaction of `postgrestest.RunTransactionalTest` cannot tell a working transactor from a broken one.
+Each profile operation writes once, so none of them takes a `transaction.Transactor`. An operation that comes to write several rows runs them in one transaction, as [Go services](https://a-novel-kit.github.io/stack/practices/go-services) describes.
 
 ---
 

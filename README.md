@@ -17,10 +17,6 @@ The backend of Agora's public profiles.
 
 ![Coverage graph](https://codecov.io/gh/a-novel/service-profile/graphs/sunburst.svg)
 
-## What it does
-
-The service stores each user's public profile: a username and a square picture, WebP or JPEG. Any caller holding an access token reads a profile by its ID, an anonymous token included, and only its owner writes it. No response names the user behind a profile. It serves one public REST API (`cmd/rest`), for any HTTP client, and checks each caller's access token with [JSON Keys](https://github.com/a-novel/service-json-keys).
-
 ## Deploying
 
 The service runs as published OCI images plus a PostgreSQL database. The server is stateless and scales to as many replicas as you need behind a load balancer. All state lives in Postgres, pictures included.
