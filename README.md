@@ -3,7 +3,7 @@
 The backend of Agora's public profiles.
 
 [![X (formerly Twitter) Follow](https://img.shields.io/twitter/follow/agorastoryverse)](https://twitter.com/agorastoryverse)
-[![Discord](https://img.shields.io/discord/1315240114691248138?logo=discord)](https://discord.gg/rp4Qr8cA)
+[![Fluxer](https://img.shields.io/badge/Fluxer-Agora-blue?logo=fluxer)](https://fluxer.gg/zrf7UIAg)
 
 <hr />
 
@@ -16,10 +16,6 @@ The backend of Agora's public profiles.
 [![codecov](https://codecov.io/gh/a-novel/service-profile/graph/badge.svg)](https://codecov.io/gh/a-novel/service-profile)
 
 ![Coverage graph](https://codecov.io/gh/a-novel/service-profile/graphs/sunburst.svg)
-
-## What it does
-
-The service stores each user's public profile: a username and a square picture, WebP or JPEG. Any caller holding an access token reads a profile by its ID, an anonymous token included, and only its owner writes it. No response names the user behind a profile. It serves one public REST API (`cmd/rest`), for any HTTP client, and checks each caller's access token with [JSON Keys](https://github.com/a-novel/service-json-keys).
 
 ## Deploying
 
@@ -34,8 +30,6 @@ Deploy the images with any container orchestrator. The composition below shows w
 | `service-profile/database`        | PostgreSQL with pgBackRest, or bring your own Postgres.                     |
 
 Pin every image to the same release tag. A production deployment runs `database`, then `migrations` to completion, then any number of `rest` replicas. The server reaches a JSON Keys gRPC server, deployed from that service's own images. Provide `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DATABASE` through the orchestrator; store the password as a secret.
-
-<!-- TODO(project-docs): replace v0.0.0 with the new service's release tag -->
 
 ```yaml
 services:
