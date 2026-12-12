@@ -17,7 +17,7 @@ require (
 	github.com/uptrace/bun v1.3.0
 	github.com/uptrace/bun/driver/pgdriver v1.3.0
 	go.opentelemetry.io/otel v1.48.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
